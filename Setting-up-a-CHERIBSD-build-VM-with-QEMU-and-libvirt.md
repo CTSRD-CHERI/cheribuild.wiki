@@ -155,8 +155,37 @@ as it seems to be limited to 80x24 and handles input weirdly
 
 TL;DR: Run `screen $(virsh ttyconsole cheribsd-builder)` as root and use `Ctrl+a, d` to disconnect
 
-**TODO: should probably use SSH**
+# Setting up SSH access:
 
+- There are 3 options on the VM:
+    - or add `PermitRootLogin yes` to `/etc/ssh/sshd_config`.
+      This should be fine as access to the VM is only allowed from the host machine.
+      Also make sure that root has a password otherwise
+    - Add `PermitRootLogin without-password` to `/etc/ssh/sshd_config`.
+      Then add your public key to `/root/.ssh/authorized_keys`
+    - Or create a new user that can be accessed via ssh
+- make sure `sshd_enable="YES"` is in `/etc/rc.conf`
+- Run `service sshd start`
+- Make sure a root password is set
+
+`ssh root@192.168.122.17` or whatever ip address the VM has (try `arp -an` to find it)
+
+### TODO: this seems to make every DNS request go to the VM, need to find a better way.
+For now just use the IP address directly
+
+Note: You can add `prepend domain-name-servers 192.168.122.1;` to /etc/dhclient.conf to allow resolving the libvirt hosts.
+Make sure it is the first prepend domain-name-servers (most importantly before 127.0.0.1) otherwise network
+accesses will be slowwwww.
+
+Now you should be able to use `ssh root@cheribsd-builder.` (note the extra dot to make sure it doesn't look in any other domains)
+
+http://m0dlx.com/blog/Automatic_DNS_updates_from_libvirt_guests.html
+
+`virsh net-edit default` and add `<domain name='libvirt.vm'/>` or whatever FQDN you want.
+
+Then tell dnsmasq to use the libvirt DNS server to resolve all "libvirt.vm" addresses by
+creating `vim /etc/NetworkManager/dnsmasq.d/libvirt_dnsmasq.conf` with the contents
+`server=/libvirt.vm/192.168.122.1`
 # mounting the disk image as a local filesystem:
 http://www.rushiagr.com/blog/2014/08/02/qcow2-mount/
 
@@ -210,7 +239,6 @@ echo "tmpfs   /tmp            tmpfs           rw      0       0" >> /etc/fstab
 pkg install vim-lite   # because vi is much harder to use than vim
 # echo "set number" >> ~/.vimrc
 touch ~/.vimrc
-pkg install python3    # to run the build scripts
 # pkg install plan9port  # for QEMU file shares (doesn't seem to work, I'll use nfs instead)
 ```
 
@@ -280,8 +308,18 @@ tmpfs                        /tmp              tmpfs    rw  0  0
 # Building the disk image:
 
 ```
+pkg install cmake ninja python3
 cd /mnt/sources
 git clone https://github.com/RichardsonAlex/cheri-scripts
-echo '{"source_root": "/mnt/sources", "output_root": "/mnt/build_output"}' > ~/.config/c
-
+# set the default directories for the build script
+mkdir -p ~/.config
+echo '{"source_root": "/mnt/sources", "output_root": "/mnt/build_output"}' > ~/.config/cheribuild.json
+# build all the required files
+/mnt/sources/cheri-scripts/build_cheribsd_for_qemu.py llvm cheribsd sdk
 ```
+
+# TODO: NFS mounting cheribsd
+
+# TODO: Use vagrant to create a VM setup?
+https://forums.freebsd.org/threads/52717/
+https://github.com/wunki/vagrant-freebsd
