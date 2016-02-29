@@ -160,15 +160,23 @@ TL;DR: Run `screen $(virsh ttyconsole cheribsd-builder)` as root and use `Ctrl+a
 - There are 3 options on the VM:
     - or add `PermitRootLogin yes` to `/etc/ssh/sshd_config`.
       This should be fine as access to the VM is only allowed from the host machine.
-      Also make sure that root has a password otherwise
+      Also make sure that root has a password
     - Add `PermitRootLogin without-password` to `/etc/ssh/sshd_config`.
       Then add your public key to `/root/.ssh/authorized_keys`
     - Or create a new user that can be accessed via ssh
 - make sure `sshd_enable="YES"` is in `/etc/rc.conf`
 - Run `service sshd start`
-- Make sure a root password is set
 
 `ssh root@192.168.122.17` or whatever ip address the VM has (try `arp -an` to find it)
+
+## Making sure the VM gets the same IP address every time
+
+http://serverfault.com/questions/627238/kvm-libvirt-how-to-configure-static-guest-ip-addresses-on-the-virtualisation-ho
+
+`virsh dumpxml cheribsd-builder | grep 'mac address'`
+
+Add `<host mac='52:54:00:6c:3c:01' name='cheribsd-builder' ip='192.168.122.10'/>` to the `<dhcp>` node using
+just below the `<range start="192.168.122.2">`node using `virsh net-edit default`.
 
 ### TODO: this seems to make every DNS request go to the VM, need to find a better way.
 For now just use the IP address directly
@@ -291,32 +299,41 @@ echo "192.168.122.1:/sources/ctsrd  /mnt/sources       nfs   rw  0  0" >> /etc/f
 ```
 
 
-# FSTAB:
 
+# add another virtual disk image with virt manager
 
+**TODO: not really needed... (there are 16GB free on the default image)**
+
+https://www.freebsd.org/doc/handbook/disks-adding.html
+
+When booting the VM check which device it is, on my system it ended up being /dev/vtbd0
+
+**CHECK THE DEVICE IS CORRECT OR EVERYTHING WILL BREAK**
 ```
-# Custom /etc/fstab for FreeBSD VM images
-/dev/gpt/rootfs              /                 ufs      rw  1  1
-/dev/gpt/swapfs              none              swap     sw  0  0
-fdesc                        /dev/fd           fdescfs  rw  0  0
-tmpfs                        /tmp              tmpfs    rw  0  0
-192.168.122.1:/build/cheri   /mnt/build_output nfs      rw  0  0
-192.168.122.1:/sources/ctsrd /mnt/sources      nfs      rw  0  0
+gpart create -s GPT vtbd0
+gpart add -t freebsd-ufs -a 1M vtbd0
+newfs -U /dev/vtbd0p1
+mkdir /build_output
+echo "/dev/vtbd0p1  /build_ouput ufs   rw  0  0" >> /etc/fstab
+mount /dev/vtbd0p1
 ```
-
 
 # Building the disk image:
 
 ```
-pkg install cmake ninja python3
+pkg install cmake ninja python3 clang37
 cd /mnt/sources
 git clone https://github.com/RichardsonAlex/cheri-scripts
 # set the default directories for the build script
 mkdir -p ~/.config
-echo '{"source_root": "/mnt/sources", "output_root": "/mnt/build_output"}' > ~/.config/cheribuild.json
-# build all the required files
+echo '{"source_root": "/mnt/sources", "output_root": "/build_output"}' > ~/.config/cheribuild.json
+# build all the required files (this took like 2 hours on my VM with 4 cores assigned)
 /mnt/sources/cheri-scripts/build_cheribsd_for_qemu.py llvm cheribsd sdk
 ```
+
+**Note:** This currently does not seem to work if /build_output is on NFS
+
+
 
 # TODO: NFS mounting cheribsd
 
