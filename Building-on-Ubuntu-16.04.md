@@ -1,5 +1,6 @@
 # Packages to install after default installation:
 
+- [flex](http://flex.sourceforge.net/) (for `binutils`)
 - [bison](https://www.gnu.org/software/bison/) (to build BSD compatible `awk` **TODO: remove this dep**)
 - [bmake](http://www.crufty.net/help/sjg/bmake.htm) (for `elftoolchain`)
 - [cmake](https://cmake.org/cmake/help/latest/index.html) (for `llvm` and `cherios`)
