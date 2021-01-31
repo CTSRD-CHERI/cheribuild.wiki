@@ -1,1 +1,1 @@
-Welcome to the cheri-scripts wiki!
+Welcome to the cheribuild wiki!
