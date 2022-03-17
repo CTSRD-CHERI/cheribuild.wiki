@@ -14,7 +14,7 @@ from .crosscompileproject import CrossCompileCMakeProject, GitRepository
 
 
 class BuildEigen(CrossCompileCMakeProject):
-    project_name = "eigen"
+    target = "eigen"
     repository = GitRepository("https://gitlab.com/libeigen/eigen.git")
 ```
 
@@ -30,7 +30,6 @@ from pathlib import Path
 
 class BuildExpat(CrossCompileCMakeProject):
     target = "libexpat"
-    project_name = "libexpat"
     native_install_dir = DefaultInstallDir.BOOTSTRAP_TOOLS
     repository = GitRepository("https://github.com/libexpat/libexpat")
     root_cmakelists_subdirectory = Path("expat")
@@ -72,7 +71,7 @@ from ...config.compilation_targets import CompilationTargets
 
 class BuildLibFFI(CrossCompileAutotoolsProject):
     repository = GitRepository("https://github.com/libffi/libffi.git")
-    project_name = "libffi"
+    target = "libffi"
     supported_architectures = CompilationTargets.ALL_FREEBSD_AND_CHERIBSD_TARGETS + [CompilationTargets.NATIVE]
 
     def configure(self, **kwargs):
